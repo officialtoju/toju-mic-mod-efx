@@ -28,7 +28,7 @@ const std::array<MicProfile, kNumMics>& getMicProfiles()
              { B::Peak, 10000.f, 0.8f, 4.0f },    { B::HighShelf, 16000.f, 0.7f, 0.5f } }},
           0.65f, 0.45f, 0.35f },
 
-        { "Neumann TLM 3", "Large-diaphragm condenser",
+        { "Neumann TLM 103", "Large-diaphragm condenser",
           {{ { B::LowShelf, 100.f, 0.7f, -0.5f }, { B::Peak, 2500.f, 0.9f, 0.8f },
              { B::Peak, 8000.f, 0.8f, 3.5f },     { B::HighShelf, 14000.f, 0.7f, 1.0f } }},
           0.75f, 0.55f, 0.45f },

@@ -11,7 +11,7 @@ A microphone-modeling effect plug-in. Record with one mic, then make it sound li
 ## Mics
 
 Modeled and source options: **Scarlett Studio**, **Neumann U87**, **Shure SM7dB**,
-**Neumann TLM 102**, **Neumann TLM 3**, plus **Generic Dynamic** and **Generic Condenser**.
+**Neumann TLM 102**, **Neumann TLM 103**, plus **Generic Dynamic** and **Generic Condenser**.
 
 ## Controls
 

@@ -1,0 +1,67 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: TOJU-MIC-MOD-EFX-Windows
+          - os: macos-latest
+            name: TOJU-MIC-MOD-EFX-macOS
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Collect artefacts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist | Out-Null
+          Copy-Item -Recurse "build/TojuMicModEFX_artefacts/Release/VST3" dist/VST3
+          Copy-Item -Recurse "build/TojuMicModEFX_artefacts/Release/Standalone" dist/Standalone
+
+      - name: Collect artefacts (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist
+          cp -R build/TojuMicModEFX_artefacts/Release/VST3 dist/VST3
+          cp -R build/TojuMicModEFX_artefacts/Release/AU dist/AU
+          cp -R build/TojuMicModEFX_artefacts/Release/Standalone dist/Standalone
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artefacts
+      - name: Zip
+        run: |
+          cd artefacts
+          for d in */; do (cd "$d" && zip -qr "../${d%/}.zip" .); done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artefacts/*.zip

@@ -60,8 +60,9 @@ AAX needs Avid's SDK and developer agreement. Once you have them, configure with
 
 ### Notes on distribution
 
-- macOS builds are not notarized. Users may need to right-click > Open, or you can
-  sign and notarize with an Apple Developer ID.
+- macOS builds are ad-hoc signed but not notarized. After unzipping, run
+  `xattr -dr com.apple.quarantine <file>` on each plug-in/app, or sign and
+  notarize with an Apple Developer ID to remove that step.
 - Windows builds are not code-signed, so SmartScreen may warn.
 - Check JUCE's licence (AGPLv3 or commercial) before selling the plug-in.
 

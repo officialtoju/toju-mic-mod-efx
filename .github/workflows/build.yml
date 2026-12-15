@@ -27,26 +27,31 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel 4
 
-      - name: Collect artefacts (Windows)
+      - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Path dist | Out-Null
-          Copy-Item -Recurse "build/TojuMicModEFX_artefacts/Release/VST3" dist/VST3
-          Copy-Item -Recurse "build/TojuMicModEFX_artefacts/Release/Standalone" dist/Standalone
+          New-Item -ItemType Directory -Path dist/pkg | Out-Null
+          Copy-Item -Recurse "build/TojuMicModEFX_artefacts/Release/VST3/TOJU MIC MOD EFX.vst3" dist/pkg/
+          Copy-Item "build/TojuMicModEFX_artefacts/Release/Standalone/TOJU MIC MOD EFX.exe" dist/pkg/
+          Compress-Archive -Path dist/pkg/* -DestinationPath "dist/${{ matrix.name }}.zip"
 
-      - name: Collect artefacts (macOS)
+      # Zip on the Mac itself with ditto. Artifact upload strips the executable bit,
+      # which makes macOS report the app as "damaged".
+      - name: Package (macOS)
         if: runner.os == 'macOS'
         run: |
-          mkdir -p dist
-          cp -R build/TojuMicModEFX_artefacts/Release/VST3 dist/VST3
-          cp -R build/TojuMicModEFX_artefacts/Release/AU dist/AU
-          cp -R build/TojuMicModEFX_artefacts/Release/Standalone dist/Standalone
+          set -e
+          A=build/TojuMicModEFX_artefacts/Release
+          mkdir -p dist/pkg
+          cp -R "$A/VST3/TOJU MIC MOD EFX.vst3" "$A/AU/TOJU MIC MOD EFX.component" "$A/Standalone/TOJU MIC MOD EFX.app" dist/pkg/
+          for b in dist/pkg/*; do codesign --force --deep --sign - "$b"; codesign --verify --verbose "$b"; done
+          ditto -c -k --sequesterRsrc dist/pkg "dist/${{ matrix.name }}.zip"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
-          path: dist
+          path: dist/${{ matrix.name }}.zip
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -58,10 +63,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artefacts
-      - name: Zip
-        run: |
-          cd artefacts
-          for d in */; do (cd "$d" && zip -qr "../${d%/}.zip" .); done
       - uses: softprops/action-gh-release@v2
         with:
-          files: artefacts/*.zip
+          files: artefacts/*/*.zip
